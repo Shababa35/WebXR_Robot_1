@@ -68,7 +68,7 @@ export class HUD {
     const label: Record<PlanMode, string> = {
       winter: 'Route: Winter A*',
       direct: 'Route: Shortest A*',
-      straight: 'Route: Straight line (Ex. 5)',
+      straight: 'Route: Straight line',
     };
     this.btnTogglePlan.textContent = label[mode];
     this.btnTogglePlan.title = 'Click to switch planner';
@@ -93,7 +93,7 @@ export class HUD {
       case 'autonomous':
       case 'planning':
         this.setHint(
-          '<strong>Watch:</strong> Green = winter A*, orange = shortest A*, red = Exercise 5 straight line (drives into obstacles). Click the Route button to switch planner.',
+          '<strong>Watch:</strong> Green = winter A*, orange = shortest A*, red = straight line (drives into obstacles). Click the Route button to switch planner.',
         );
         break;
       case 'stuck':
@@ -133,7 +133,7 @@ export class HUD {
       <div class="row"><span>Plan</span><span>${s.planningMode}</span></div>
       <div class="row"><span>Winter path</span><span>${s.winterPathLength.toFixed(1)} m · ${s.winterRiskyCrossings} risky</span></div>
       <div class="row"><span>Direct path</span><span>${s.directPathLength.toFixed(1)} m · ${s.directRiskyCrossings} risky</span></div>
-      <div class="row"><span>Straight line (Ex. 5)</span><span>${s.straightPathLength.toFixed(1)} m · ${s.straightObstacleCrossings} obstacle cells</span></div>
+      <div class="row"><span>Straight line</span><span>${s.straightPathLength.toFixed(1)} m · ${s.straightObstacleCrossings} obstacle cells</span></div>
       <div class="row"><span>A* nodes expanded</span><span>${s.winterExpanded}</span></div>
       <div class="row"><span>Map / replans</span><span>${s.mapMode} · ${s.replans} replans</span></div>
       <div class="row"><span>Max lidar pose error</span><span>${s.locErrorMax.toFixed(2)} m</span></div>

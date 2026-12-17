@@ -359,7 +359,7 @@ function startMission(): void {
       winter: ['Winter A* active — goes around obstacles and avoids costly snow/ice.', 'ok'],
       direct: ['Shortest A* active — goes around obstacles but may cross snow/ice.', 'ok'],
       straight: [
-        `Straight line (Exercise 5) — ignores the map, crosses ${metrics.state.straightObstacleCrossings} obstacle cells.`,
+        `Straight line — ignores the map, crosses ${metrics.state.straightObstacleCrossings} obstacle cells.`,
         'error',
       ],
     };
