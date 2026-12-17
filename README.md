@@ -132,6 +132,16 @@ Simulated results after **Force Into Snow** (headless test, time until the robot
 
 Simulation prototype only: simplified kinematics and slip, no real robot hardware or live cameras.
 
+## Hosting on GitHub Pages
+
+The browser can't run `src/main.ts` directly (it's TypeScript, and `three` comes from `node_modules`), so the site has to be **built** first. The included workflow `.github/workflows/deploy.yml` does that on every push:
+
+1. Push the project (without `node_modules`, see `.gitignore`) to GitHub.
+2. In the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Push again (or run the workflow from the **Actions** tab). The site appears at `https://<user>.github.io/<repo>/`.
+
+GitHub Pages is HTTPS, so **Enter VR** works on a headset there.
+
 ## Scripts
 
 - `npm run dev` — development server
