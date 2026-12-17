@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>XR Winter Recovery — Delivery Robot Simulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0c1522;
+        --panel: rgba(10, 18, 30, 0.78);
+        --panel-border: rgba(148, 186, 220, 0.22);
+        --text: #e8eef6;
+        --muted: #93a4b8;
+        --accent: #7eb6e8;
+        --ok: #6ee7a8;
+        --warn: #fcd34d;
+        --danger: #fca5a5;
+        --deep: #60a5fa;
+        --ice: #67e8f9;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: 'DM Sans', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      #app {
+        width: 100%;
+        height: 100%;
+        position: relative;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 10;
+      }
+      #hud .panel {
+        pointer-events: auto;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 14px;
+        padding: 14px 16px;
+        backdrop-filter: blur(12px) saturate(1.15);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      }
+      #hud-top {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        right: 14px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+      #hud-bottom {
+        position: absolute;
+        bottom: 14px;
+        left: 14px;
+        right: 14px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+      }
+      #status-panel {
+        min-width: min(320px, 100%);
+        max-width: 420px;
+      }
+      #metrics-panel {
+        min-width: min(280px, 100%);
+        max-width: 380px;
+      }
+      #controls-panel {
+        flex: 1;
+        min-width: min(100%, 640px);
+      }
+      .brand {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        margin-bottom: 8px;
+        color: var(--accent);
+      }
+      .brand span {
+        color: #c5d7ea;
+        font-weight: 500;
+      }
+      .status-line {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .status-line strong {
+        color: #fff;
+        font-weight: 600;
+      }
+      .badge {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .badge-idle {
+        background: #334155;
+        color: #cbd5e1;
+      }
+      .badge-auto {
+        background: #065f46;
+        color: #a7f3d0;
+      }
+      .badge-recovery {
+        background: #92400e;
+        color: #fde68a;
+      }
+      .badge-help {
+        background: #7f1d1d;
+        color: #fecaca;
+        animation: pulse 1s infinite;
+      }
+      .badge-manual {
+        background: #1e3a8a;
+        color: #bfdbfe;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+      .zone-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .zone-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #94a3b8;
+      }
+      .zone-dot.deepSnow {
+        background: var(--deep);
+      }
+      .zone-dot.ice {
+        background: var(--ice);
+      }
+      .zone-dot.clear {
+        background: #86efac;
+      }
+      .zone-dot.obstacle {
+        background: #94a3b8;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(148, 186, 220, 0.15);
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .legend i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        margin-right: 5px;
+        vertical-align: -1px;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      button {
+        appearance: none;
+        border: 1px solid rgba(148, 180, 255, 0.3);
+        background: linear-gradient(180deg, #1a3352, #12253f);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 9px 13px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s, transform 0.12s, background 0.15s;
+      }
+      button:hover:not(:disabled) {
+        border-color: #93c5fd;
+        transform: translateY(-1px);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      button.primary {
+        background: linear-gradient(180deg, #2b6cb0, #1e4e8c);
+        border-color: #7eb6e8;
+      }
+      button.danger {
+        background: linear-gradient(180deg, #b91c1c, #7f1d1d);
+        border-color: #f87171;
+      }
+      button.success {
+        background: linear-gradient(180deg, #059669, #047857);
+        border-color: #34d399;
+      }
+      label.slider {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11px;
+        color: var(--muted);
+        min-width: 160px;
+      }
+      label.slider input {
+        width: 100%;
+        accent-color: #7eb6e8;
+      }
+      .metrics {
+        font-size: 12px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      .metrics .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .metrics .row span {
+        color: #f8fafc;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+      .hint {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+      .hint strong {
+        color: #dbe7f5;
+        font-weight: 600;
+      }
+      .msg {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--warn);
+        min-height: 1.2em;
+      }
+      .msg.error {
+        color: var(--danger);
+      }
+      .msg.ok {
+        color: var(--ok);
+      }
+      #vr-button-slot {
+        position: absolute;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 11;
+      }
+      #vr-button-slot button {
+        position: static !important;
+        width: 130px !important;
+        pointer-events: auto;
+        border-radius: 10px !important;
+        font-family: 'DM Sans', sans-serif !important;
+        letter-spacing: 0.02em;
+      }
+      @media (max-width: 720px) {
+        #hud-top,
+        #hud-bottom {
+          left: 8px;
+          right: 8px;
+        }
+        #hud .panel {
+          padding: 10px 12px;
+          border-radius: 12px;
+        }
+        .brand {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="hud">
+        <div id="hud-top">
+          <div class="panel" id="status-panel">
+            <div class="brand">XR Winter Recovery <span>· Delivery robot sim</span></div>
+            <div class="status-line">
+              Mode: <span id="mode-badge" class="badge badge-idle">Idle</span>
+            </div>
+            <div class="status-line">State: <strong id="state-text">Waiting to start</strong></div>
+            <div class="status-line">Pose: <strong id="pos-text">—</strong></div>
+            <div class="zone-chip">
+              <span class="zone-dot" id="zone-dot"></span>
+              Terrain: <strong id="zone-text">clear</strong>
+            </div>
+            <div class="msg" id="message"></div>
+            <div class="legend">
+              <span><i style="background: #60a5fa"></i>Deep snow</span>
+              <span><i style="background: #67e8f9"></i>Ice</span>
+              <span><i style="background: #16a34a"></i>Winter A*</span>
+              <span><i style="background: #f97316"></i>Shortest A*</span>
+              <span><i style="background: #dc2626"></i>Straight line (Ex. 5)</span>
+              <span><i style="background: #dde6ef"></i>Obstacle</span>
+            </div>
+          </div>
+          <div class="panel" id="metrics-panel">
+            <div class="brand">Evaluation</div>
+            <div class="metrics" id="metrics-text">Loading metrics…</div>
+            <canvas id="minimap" width="240" height="278" style="display:block;width:240px;height:278px;margin-top:10px;border-radius:8px"></canvas>
+            <div class="legend" style="margin-top:6px">
+              <span><i style="background:#64748b"></i>Map wall</span>
+              <span><i style="background:#ef4444"></i>Lidar-found</span>
+              <span><i style="background:#1e293b;border:1px solid #475569"></i>Unexplored</span>
+              <span style="color:#22d3ee">◯ estimate</span>
+              <span style="color:#fff">● true</span>
+              <span style="color:#f97316">✕ odometry only</span>
+            </div>
+          </div>
+        </div>
+        <div id="hud-bottom">
+          <div class="panel" id="controls-panel">
+            <div class="controls" id="controls">
+              <button id="btn-start" class="primary">Start Mission</button>
+              <button id="btn-toggle-plan">Route: Winter A*</button>
+              <button id="btn-map">Map: Known</button>
+              <button id="btn-lidar">Lidar rays: On</button>
+              <button id="btn-force-stuck" class="danger">Force Into Snow</button>
+              <button id="btn-takeover">Takeover</button>
+              <button id="btn-handover" class="success" disabled>Confirm Handover</button>
+              <button id="btn-reset">Reset</button>
+              <button id="btn-obs-1">1: Light snow</button>
+              <button id="btn-obs-2">2: Snow + trash</button>
+              <button id="btn-obs-3">3: Heavy snow</button>
+              <button id="btn-obs-4" class="danger">4: Brick</button>
+              <label class="slider">
+                Snow slipperiness: <span id="slip-value">0.70</span>
+                <input id="slip-slider" type="range" min="0" max="100" value="70" />
+              </label>
+            </div>
+            <p class="hint" id="hint-text">
+              <strong>Next:</strong> Press Start Mission to plan a winter-safe route around risky
+              zones.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div id="vr-button-slot"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
